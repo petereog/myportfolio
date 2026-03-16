@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>petereog — zsh — portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:           #f2f2ee;
+    --surface:      #ffffff;
+    --surface2:     #f8f8f5;
+    --border:       #dededa;
+    --border-light: #ebebе8;
+    --text:         #1c1c1a;
+    --text-dim:     #86867e;
+    --text-faint:   #c0c0b8;
+    --accent:       #3b6ff0;
+    --purple:       #7c3aed;
+    --green:        #16a34a;
+    --red:          #dc2626;
+    --orange:       #d97706;
+    --teal:         #0891b2;
+    --pink:         #db2777;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 36px 16px 60px;
+  }
+
+  .window {
+    width: 100%;
+    max-width: 860px;
+    background: var(--surface);
+    border-radius: 11px;
+    box-shadow:
+      0 0 0 1px rgba(0,0,0,0.07),
+      0 2px 4px rgba(0,0,0,0.04),
+      0 16px 40px rgba(0,0,0,0.10),
+      0 48px 80px rgba(0,0,0,0.05);
+    overflow: hidden;
+  }
+
+  /* Titlebar */
+  .titlebar {
+    height: 44px;
+    background: #efefeb;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    user-select: none;
+  }
+  .dots { display: flex; gap: 7px; }
+  .dot  { width:12px; height:12px; border-radius:50%; }
+  .dot.r { background:#ff5f57; box-shadow:inset 0 0 0 0.5px rgba(0,0,0,.12); }
+  .dot.y { background:#febc2e; box-shadow:inset 0 0 0 0.5px rgba(0,0,0,.10); }
+  .dot.g { background:#28c840; box-shadow:inset 0 0 0 0.5px rgba(0,0,0,.10); }
+  .tb-title { flex:1; text-align:center; font-size:12px; color:var(--text-dim); letter-spacing:.01em; }
+  .tb-r { width:52px; }
+
+  /* Tabs */
+  .tabs {
+    background: #f5f5f1;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    padding: 0 14px;
+    gap: 2px;
+  }
+  .tab {
+    padding: 7px 18px; font-size: 12px; color: var(--text-dim);
+    border-radius: 7px 7px 0 0;
+    border: 1px solid transparent; border-bottom: none;
+    margin-bottom: -1px; cursor: default;
+  }
+  .tab.active { background: var(--surface); color: var(--text); border-color: var(--border); border-bottom-color: var(--surface); }
+
+  /* Body */
+  .body {
+    padding: 22px 30px 32px;
+    min-height: 72vh;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .body::-webkit-scrollbar { width: 7px; }
+  .body::-webkit-scrollbar-track { background: transparent; }
+  .body::-webkit-scrollbar-thumb { background: #d4d4d0; border-radius: 4px; }
+  .body::-webkit-scrollbar-thumb:hover { background: #bebebа; }
+
+  /* Prompt */
+  .prompt-line {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 0; margin: 18px 0 4px; font-size: 12.5px;
+  }
+  .pu  { color: var(--purple);   font-weight: 600; }
+  .pat { color: var(--text-faint); }
+  .ph  { color: var(--accent);   font-weight: 600; }
+  .pp  { color: var(--green);    font-weight: 500; margin-left: 4px; }
+  .pg  { color: var(--orange);   font-size: 11px;  margin-left: 5px; }
+  .pa  { color: var(--text-dim); margin-left: 6px; font-weight: 300; }
+  .pcmd { margin-left: 8px; }
+  .pcmd .cn { color: var(--accent); font-weight: 500; }
+  .pcmd .ca { color: var(--orange); }
+
+  /* Output */
+  .out  { margin: 2px 0; }
+  .out.mt { margin-top: 10px; }
+  .str  { color: var(--green); }
+  .cmt  { color: var(--text-faint); font-style: italic; }
+  .hi   { font-weight: 600; }
+  .ok   { color: var(--green); }
+  .err  { color: var(--red); }
+  .lnk  { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color .15s; }
+  .lnk:hover { border-bottom-color: var(--accent); }
+  .pill {
+    display: inline-block;
+    background: #eef2ff; color: var(--accent);
+    border: 1px solid #c7d4fd;
+    border-radius: 999px; font-size: 11px;
+    padding: 1px 9px; margin: 2px 3px 2px 0;
+    font-style: normal;
+  }
+  .pill.dart   { background:#e0f2fe; color:#0369a1; border-color:#bae6fd; }
+  .pill.flutter{ background:#f0fdf4; color:#15803d; border-color:#bbf7d0; }
+  .pill.node   { background:#f0fdf4; color:#166534; border-color:#bbf7d0; }
+  .pill.ts     { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+  .pill.react  { background:#ecfeff; color:#0e7490; border-color:#a5f3fc; }
+  .pill.db     { background:#fefce8; color:#92400e; border-color:#fde68a; }
+  .pill.tool   { background:#faf5ff; color:#6d28d9; border-color:#ddd6fe; }
+  .pill.css    { background:#fff1f2; color:#be123c; border-color:#fecdd3; }
+
+  /* Rule */
+  .rule {
+    display: flex; align-items: center; gap: 10px;
+    margin: 14px 0 10px; font-size: 11px; color: var(--text-faint);
+  }
+  .rule::before { content:''; width:18px; height:1px; background:var(--border); display:block; }
+  .rule::after  { content:''; flex:1;     height:1px; background:var(--border); display:block; }
+
+  /* Info table */
+  .tbl { border-collapse: collapse; width: 100%; }
+  .tbl td { padding: 3px 0; vertical-align: top; }
+  .tbl td:first-child { color: var(--text-dim); min-width: 116px; font-size: 12px; }
+
+  /* Skill bars */
+  .sk-row { display:flex; align-items:center; gap:14px; margin:5px 0; }
+  .sk-name { min-width:170px; font-size:12px; color:var(--text); }
+  .sk-track {
+    flex:1; max-width:260px;
+    height:4px; background:var(--bg);
+    border-radius:999px; overflow:hidden;
+  }
+  .sk-fill {
+    height:100%; border-radius:999px;
+    background: linear-gradient(90deg, var(--purple), var(--accent));
+    width:0%; animation: grow 1.5s cubic-bezier(.4,0,.2,1) forwards;
+  }
+  .sk-pct { font-size:11px; color:var(--text-dim); min-width:28px; text-align:right; }
+
+  /* Project cards */
+  .card {
+    border: 1px solid #e4e4e0; border-radius: 8px;
+    padding: 14px 18px; margin: 8px 0;
+    background: var(--surface2);
+    transition: border-color .18s, box-shadow .18s, background .18s;
+  }
+  .card:hover { border-color: #c8c8c4; box-shadow: 0 2px 10px rgba(0,0,0,.05); background: #fff; }
+  .card-head { display:flex; justify-content:space-between; align-items:center; }
+  .card-name { font-weight:600; font-size:13px; }
+  .card-lang {
+    font-size:11px; color:var(--text-dim);
+    display:flex; align-items:center; gap:5px;
+  }
+  .lang-dot { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  .card-desc { color:var(--text-dim); font-size:12px; margin:5px 0 8px; line-height:1.55; }
+  .tags { display:flex; flex-wrap:wrap; gap:5px; }
+  .tag { background: var(--bg); border:1px solid var(--border); color:var(--text-dim); font-size:11px; padding:2px 8px; border-radius:4px; }
+  .card-links { margin-top:10px; display:flex; gap:16px; }
+  .card-link { color:var(--accent); font-size:11.5px; cursor:pointer; }
+  .card-link:hover { text-decoration:underline; }
+  .stars { font-size:11px; color:var(--orange); }
+
+  /* Contact grid */
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .citem {
+    border:1px solid #e4e4e0; border-radius:8px;
+    padding:12px 16px; background:var(--surface2);
+    display:flex; flex-direction:column; gap:3px;
+    transition: border-color .18s;
+  }
+  .citem:hover { border-color:#c8c8c4; }
+  .clabel { font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.07em; }
+
+  /* Help */
+  .htbl { border-collapse:collapse; }
+  .htbl td { padding:3px 0; }
+  .htbl td:first-child { color:var(--accent); font-weight:500; min-width:130px; }
+  .htbl td:last-child  { color:var(--text-dim); font-size:12px; }
+
+  /* Input */
+  .input-row { display: flex; align-items: center; margin-top: 20px; }
+  .input-pr  { white-space:nowrap; font-size:12.5px; }
+  #ci {
+    flex:1; border:none; outline:none; background:transparent;
+    font-family:inherit; font-size:13px; color:var(--text);
+    margin-left:8px; caret-color:var(--accent);
+  }
+  #ci::placeholder { color:var(--text-faint); }
+
+  /* Animations */
+  .fi { animation: fi .22s ease both; opacity:0; }
+  @keyframes fi { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes grow { to { width: var(--w); } }
+
+  @media (max-width:560px) {
+    body { padding:0; }
+    .window { border-radius:0; }
+    .body { padding:16px 16px 24px; }
+    .contact-grid { grid-template-columns:1fr; }
+    .sk-name { min-width:110px; }
+    .sk-track { max-width:120px; }
+  }
+</style>
+</head>
+<body>
+<div class="window">
+
+  <div class="titlebar">
+    <div class="dots">
+      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+    </div>
+    <div class="tb-title">petereog — zsh — ~/portfolio</div>
+    <div class="tb-r"></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active">zsh</div>
+    <div class="tab">vim</div>
+    <div class="tab" style="padding:7px 10px;color:var(--text-faint)">+</div>
+  </div>
+
+  <div class="body" id="term">
+    <div id="boot"></div>
+    <div class="input-row" id="ir" style="display:none">
+      <span class="input-pr">
+        <span class="pu">petereog</span><span class="pat">@</span><span class="ph">github</span><span class="pp"> ~/portfolio</span><span class="pg"> git:(main)</span><span class="pa"> ❯</span>
+      </span>
+      <input id="ci" type="text" autocomplete="off" spellcheck="false" placeholder="type a command…">
+    </div>
+  </div>
+</div>
+
+<script>
+const D = {
+  name:     "Peter Eniola Ogungbe",
+  handle:   "petereog",
+  title:    "Cross-Platform Developer",
+  subtitle: "Mobile & Web · Flutter · React/TypeScript · Node.js · PostgreSQL",
+  location: "Nigeria 🇳🇬",
+  github:   "github.com/petereog",
+  status:   "🎯 Focusing",
+  bio: [
+    "Software developer who loves building mobile and web apps —",
+    "from pixel-perfect UI to bulletproof APIs. 🚀",
+    "Clean code, good architecture, shipping things that actually work."
+  ],
+  currently: [
+    "Improving system design skills",
+    "Building side projects",
+    "Open to collaborating on interesting problems"
+  ],
+  skills: [
+    { name: "Flutter / Dart",             pct: 90, type: "flutter" },
+    { name: "React / TypeScript",         pct: 85, type: "react"   },
+    { name: "JavaScript / HTML / CSS",    pct: 87, type: "ts"      },
+    { name: "Node.js / Express",          pct: 82, type: "node"    },
+    { name: "PostgreSQL / MongoDB",       pct: 78, type: "db"      },
+    { name: "Firebase",                   pct: 75, type: "db"      },
+    { name: "REST APIs",                  pct: 83, type: "node"    },
+    { name: "Git / Docker / Vercel",      pct: 80, type: "tool"    },
+  ],
+  techStack: {
+    mobile:   ["Flutter", "Dart"],
+    frontend: ["React", "JavaScript", "TypeScript", "HTML/CSS"],
+    backend:  ["Node.js", "Express", "REST APIs"],
+    database: ["PostgreSQL", "MongoDB", "Firebase"],
+    tools:    ["Git", "Docker", "Vercel", "Railway"],
+  },
+  projects: [
+    {
+      name: "Drum-code",
+      desc: "Interactive drum kit website — hit keys or click pads to trigger drum sounds in the browser.",
+      lang: "JavaScript", langColor: "#f1e05a",
+      stars: 1, url: "https://github.com/petereog/Drum-code",
+      tags: ["JavaScript", "HTML", "CSS", "DOM Events"]
+    },
+    {
+      name: "Gems",
+      desc: "A clone project built to replicate and study a real-world UI, practising component architecture and layout.",
+      lang: "JavaScript", langColor: "#f1e05a",
+      stars: 1, url: "https://github.com/petereog/Gems",
+      tags: ["JavaScript", "Clone", "UI"]
+    },
+    {
+      name: "Shiftx-clone",
+      desc: "Clone of Shiftx AI — recreating the product interface as a front-end development exercise.",
+      lang: "JavaScript", langColor: "#f1e05a",
+      stars: 1, url: "https://github.com/petereog/Shiftx-clone",
+      tags: ["JavaScript", "Clone", "AI UI"]
+    },
+    {
+      name: "popupsmart",
+      desc: "CSS-focused project replicating the Popupsmart landing page — sharpening precision layout skills.",
+      lang: "CSS", langColor: "#563d7c",
+      stars: 1, url: "https://github.com/petereog/popupsmart",
+      tags: ["CSS", "HTML", "Landing Page"]
+    },
+    {
+      name: "loveletter",
+      desc: "A creative frontend experiment — building an animated love letter experience in the browser.",
+      lang: "HTML/CSS/JS", langColor: "#e34c26",
+      stars: 1, url: "https://github.com/petereog/loveletter",
+      tags: ["HTML", "CSS", "Animation", "Creative"]
+    },
+    {
+      name: "petereog (profile)",
+      desc: "GitHub profile README — config files and personal branding for the GitHub profile page.",
+      lang: "JavaScript", langColor: "#f1e05a",
+      stars: 1, url: "https://github.com/petereog/petereog",
+      tags: ["GitHub", "Profile", "README"]
+    },
+  ],
+};
+
+const term = document.getElementById('term');
+const ir   = document.getElementById('ir');
+const ci   = document.getElementById('ci');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function inject(html) {
+  const d = document.createElement('div');
+  d.className = 'fi';
+  d.innerHTML = html;
+  ir.insertAdjacentElement('beforebegin', d);
+  term.scrollTop = term.scrollHeight;
+}
+
+function pr(raw) {
+  const [n, ...rest] = raw.trim().split(' ');
+  const arg = rest.length ? ` <span class="ca">${rest.join(' ')}</span>` : '';
+  return `<div class="prompt-line">
+    <span class="pu">petereog</span><span class="pat">@</span><span class="ph">github</span>
+    <span class="pp"> ~/portfolio</span><span class="pg"> git:(main)</span><span class="pa"> ❯</span>
+    <span class="pcmd"><span class="cn">${n}</span>${arg}</span>
+  </div>`;
+}
+
+function rule(t) { return `<div class="rule">${t}</div>`; }
+
+function renderAbout() {
+  inject(pr('cat about.md') + `
+    ${rule('about')}
+    <table class="tbl">
+      <tr><td>name</td>    <td><span class="hi">${D.name}</span></td></tr>
+      <tr><td>handle</td>  <td><a class="lnk" href="https://${D.github}" target="_blank">@${D.handle}</a></td></tr>
+      <tr><td>title</td>   <td><span class="str">${D.title}</span></td></tr>
+      <tr><td>focus</td>   <td>${D.subtitle}</td></tr>
+      <tr><td>location</td><td>${D.location}</td></tr>
+      <tr><td>status</td>  <td>${D.status}</td></tr>
+      <tr><td>github</td>  <td><a class="lnk" href="https://${D.github}" target="_blank">${D.github}</a></td></tr>
+    </table>
+    ${rule('bio')}
+    ${D.bio.map(b => `<div class="out"><span class="cmt"># ${b}</span></div>`).join('')}
+    ${rule('currently')}
+    ${D.currently.map(c => `<div class="out"><span style="color:var(--green)">→</span> <span style="color:var(--text-dim)">${c}</span></div>`).join('')}
+    <div class="out mt"><span class="ok">✓</span> <span class="cmt">about.md — read successfully</span></div>
+  `);
+}
+
+function renderSkills() {
+  const stackHTML = Object.entries(D.techStack).map(([cat, items]) =>
+    `<div class="out" style="margin:5px 0">
+      <span style="color:var(--text-dim);font-size:12px;min-width:90px;display:inline-block">${cat}</span>
+      ${items.map(i => `<span class="pill ${cat==='mobile'?'flutter':cat==='frontend'?'ts':cat==='backend'?'node':cat==='database'?'db':'tool'}">${i}</span>`).join('')}
+    </div>`
+  ).join('');
+
+  inject(pr('cat skills.json') + `
+    ${rule('tech stack')}
+    ${stackHTML}
+    ${rule('proficiency')}
+    ${D.skills.map(s => `
+      <div class="sk-row">
+        <span class="sk-name">${s.name}</span>
+        <div class="sk-track"><div class="sk-fill" style="--w:${s.pct}%"></div></div>
+        <span class="sk-pct">${s.pct}%</span>
+      </div>`).join('')}
+    <div class="out mt"><span class="ok">✓</span> <span class="cmt">${D.skills.length} skills loaded</span></div>
+  `);
+}
+
+function renderProjects() {
+  const cards = D.projects.map(p => `
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name"><a class="lnk" href="${p.url}" target="_blank">${p.name}</a></span>
+        <span class="card-lang">
+          <span class="lang-dot" style="background:${p.langColor}"></span>
+          ${p.lang} &nbsp;<span class="stars">★ ${p.stars}</span>
+        </span>
+      </div>
+      <div class="card-desc">${p.desc}</div>
+      <div class="tags">${p.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      <div class="card-links">
+        <a class="card-link lnk" href="${p.url}" target="_blank">↗ view on github</a>
+      </div>
+    </div>`).join('');
+
+  inject(pr('ls -la projects/') + `
+    ${rule('repositories · ${D.projects.length} public repos')}
+    ${cards}
+    <div class="out mt"><span class="ok">✓</span> <span class="cmt">${D.projects.length} projects listed · 26 total repositories on GitHub</span></div>
+  `);
+}
+
+function renderContact() {
+  inject(pr('open contact.sh') + `
+    ${rule('contact')}
+    <div class="out"><span class="cmt"># always open to collaborating on interesting problems 🤝</span></div>
+    <div class="contact-grid" style="margin-top:10px">
+      <div class="citem">
+        <span class="clabel">GitHub</span>
+        <a class="lnk" href="https://github.com/petereog" target="_blank">github.com/petereog</a>
+      </div>
+      <div class="citem">
+        <span class="clabel">Status</span>
+        <span style="color:var(--text)">🎯 Focusing — open to collabs</span>
+      </div>
+    </div>
+    <div class="out mt"><span class="cmt"># let's build something cool! 🚀</span></div>
+  `);
+}
+
+function renderHelp() {
+  inject(pr('help') + `
+    ${rule('available commands')}
+    <table class="htbl">
+      <tr><td>about</td>    <td>Who Peter is, bio & status</td></tr>
+      <tr><td>skills</td>   <td>Tech stack & proficiency levels</td></tr>
+      <tr><td>projects</td> <td>GitHub repositories & work</td></tr>
+      <tr><td>contact</td>  <td>Ways to reach Peter</td></tr>
+      <tr><td>whoami</td>   <td>One-line summary</td></tr>
+      <tr><td>clear</td>    <td>Clear the terminal</td></tr>
+      <tr><td>echo [text]</td><td>Print to stdout</td></tr>
+      <tr><td>help</td>     <td>Show this message</td></tr>
+    </table>
+    <div class="out mt"><span class="cmt"># tip: ↑ / ↓ arrows for command history</span></div>
+  `);
+}
+
+function renderWhoami() {
+  inject(pr('whoami') + `
+    <div class="out"><span class="hi">${D.name}</span> <span class="cmt">(@${D.handle})</span></div>
+    <div class="out"><span class="str">${D.title}</span> <span class="cmt">— Flutter · React/TS · Node.js · PostgreSQL</span></div>
+  `);
+}
+
+function renderNotFound(cmd) {
+  inject(pr(cmd) + `
+    <div class="out"><span class="err">zsh: command not found: ${cmd.split(' ')[0]}</span></div>
+    <div class="out"><span class="cmt">type </span><span style="color:var(--accent)">help</span><span class="cmt"> for available commands</span></div>
+  `);
+}
+
+const hist = [];
+let hi = -1;
+
+function run(raw) {
+  const cmd = raw.trim().toLowerCase();
+  if (!cmd) return;
+  hist.unshift(raw.trim()); hi = -1;
+  switch(cmd) {
+    case 'about':    case 'cat about.md':    renderAbout();    break;
+    case 'skills':   case 'cat skills.json': renderSkills();   break;
+    case 'projects': case 'ls projects':     renderProjects(); break;
+    case 'contact':  case 'open contact.sh': renderContact();  break;
+    case 'help':     case 'man':             renderHelp();     break;
+    case 'whoami':                           renderWhoami();   break;
+    case 'clear': case 'cls':
+      [...term.children].forEach(c => { if(c.id !== 'ir' && c.id !== 'boot') c.remove(); }); break;
+    default:
+      if (cmd.startsWith('echo ')) inject(pr(raw.trim()) + `<div class="out">${raw.trim().slice(5)}</div>`);
+      else renderNotFound(raw.trim());
+  }
+  term.scrollTop = term.scrollHeight;
+}
+
+ci.addEventListener('keydown', e => {
+  if (e.key === 'Enter')     { const v = ci.value; ci.value = ''; run(v); }
+  if (e.key === 'ArrowUp')   { e.preventDefault(); if (hi < hist.length - 1) ci.value = hist[++hi]; }
+  if (e.key === 'ArrowDown') { e.preventDefault(); if (hi > 0) ci.value = hist[--hi]; else { hi = -1; ci.value = ''; } }
+});
+term.addEventListener('click', () => ci.focus());
+
+// Boot
+async function boot() {
+  const bootEl = document.getElementById('boot');
+  const lines = [
+    { t: 'Last login: Mon Mar 16 09:41:02 2026 on ttys003', c: 'cmt' },
+    { t: '', c: '' },
+    { t: 'zsh 5.9 (arm64-apple-darwin23.0.0)', c: 'cmt' },
+    { t: '', c: '' },
+    { t: '  👋 Peter\'s portfolio terminal — powered by real GitHub data.', c: '', raw: true },
+    { t: `  Type <span style="color:var(--accent)">help</span> for commands, or <span style="color:var(--accent)">about</span> to start.`, c: '', raw: true },
+    { t: '', c: '' },
+  ];
+  for (const l of lines) {
+    const d = document.createElement('div');
+    d.className = 'out';
+    d.innerHTML = `<span class="${l.c}">${l.t}</span>`;
+    bootEl.appendChild(d);
+    await sleep(55);
+  }
+  ir.style.display = 'flex';
+  ci.focus();
+  await sleep(350);
+  renderAbout();
+}
+boot();
+</script>
+</body>
+</html>
